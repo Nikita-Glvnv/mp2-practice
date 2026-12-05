@@ -18,7 +18,7 @@ private:
 		cap++;
 		if (cap >= MAX_STACK_LENGTH) cap = MAX_STACK_LENGTH;
 
-		T* tmp = new T[cap * 2];
+		T* tmp = new T[cap];
 		for (size_t i = 0; i < top_index; i++) {
 			tmp[i] = box[i];
 		}
@@ -89,13 +89,13 @@ public:
 	}
 
 	T take() {
-		if (this.isEmpty()) throw std::logic_error("take from empty stack");
+		if (isEmpty()) throw std::logic_error("take from empty stack");
 		top_index--;
 		return box[top_index];
 	}
 
 	void add(T val) {
-		if (this.isFull()) this.resize();
+		if (isFull()) resize();
 		box[top_index] = val;
 		top_index++;
 	}

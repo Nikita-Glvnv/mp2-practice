@@ -71,3 +71,31 @@ TEST(Stack, can_move_assign_to_itself)
 
     ASSERT_NO_THROW(a = std::move(a));
 }
+
+TEST(Stack, can_add_element)
+{
+    Stack<int> m(5);
+    ASSERT_NO_THROW(m.add(10));
+    ASSERT_FALSE(m.isEmpty());
+}
+
+TEST(Stack, can_take_element)
+{
+    Stack<int> m(5);
+    m.add(10);
+    ASSERT_EQ(10, m.take());
+    ASSERT_TRUE(m.isEmpty());
+}
+
+TEST(Stack, cant_take_from_empty_stack)
+{
+    Stack<int> m(5);
+    ASSERT_ANY_THROW(m.take());
+}
+
+TEST(Stack, can_add_to_full_stack)
+{
+    Stack<int> m(1);
+    m.add(3);
+    ASSERT_NO_THROW(m.add(5));
+}
