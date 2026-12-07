@@ -4,6 +4,7 @@ file(GLOB hdrs "*.h*")
 file(GLOB srcs "*.cpp")
 
 add_executable(${target} ${srcs} ${hdrs})
-target_link_libraries(${target} gtest ${MP2_LIBRARY})
+target_link_libraries(${target} PRIVATE GTest::gtest_main ${MP2_LIBRARY})
 
-add_test(NAME tmatrix_unit_tests COMMAND ${target})
+include(GoogleTest)
+gtest_discover_tests(${target})
