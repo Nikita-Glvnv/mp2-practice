@@ -70,6 +70,23 @@ TEST(Postfix_Form, throws_when_create_postfix_expression_with_special_charecter)
 
 	ASSERT_ANY_THROW(PostfixForm pf1(exp1));
 }
+TEST(Postfix_Form, throws_when_create_postfix_expression_with_not_enough_count_of_bracket) {
+	string exp2 = "A+B)";
+	ASSERT_ANY_THROW(PostfixForm pf2(exp2));
+}
+TEST(Postfix_Form, throws_when_create_postfix_expression_with_only_open_bracket) {
+	string exp2 = "(";
+	ASSERT_ANY_THROW(PostfixForm pf2(exp2));
+}
+TEST(Postfix_Form, throws_when_create_postfix_expression_with_only_closed_bracket) {
+	string exp2 = ")";
+	ASSERT_ANY_THROW(PostfixForm pf2(exp2));
+}
+TEST(Postfix_Form, throws_on_constant) {
+	string exp2 = "1";
+	ASSERT_ANY_THROW(PostfixForm pf2(exp2));
+}
+
 
 
 
