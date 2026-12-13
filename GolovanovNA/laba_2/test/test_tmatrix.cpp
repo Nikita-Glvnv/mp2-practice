@@ -29,12 +29,11 @@ TEST(TDynamicMatrix, copied_matrix_is_equal_to_source_one)
     TDynamicMatrix<int> m(2);
     m[0][0] = 1;
     m[0][1] = 2;
-    m[1][0] = 3;
-    m[1][1] = 4;
+    m[1][0] = 4;
 
     TDynamicMatrix<int> m1(m);
 
-    EXPECT_EQ(m, m1);// todo
+    EXPECT_EQ(m, m1);
 }
 
 TEST(TDynamicMatrix, copied_matrix_has_its_own_memory)
@@ -89,12 +88,10 @@ TEST(TDynamicMatrix, can_assign_matrices_of_equal_size)
 
     m2[0][0] = 1;
     m2[0][1] = 2;
-    m2[1][0] = 3;
-    m2[1][1] = 4;
-
-    m1 = m2;
+    m2[1][0] = 4;
 
     ASSERT_NO_THROW(m1 = m2);
+    EXPECT_EQ(m1, m2);
 }
 
 TEST(TDynamicMatrix, assign_operator_change_matrix_size)
@@ -113,17 +110,17 @@ TEST(TDynamicMatrix, can_assign_matrices_of_different_size)
     TDynamicMatrix<int> m2(3);
 
     m2[0][0] = 5;
-    m2[1][1] = 10;
-    m2[2][2] = 15;
+    m2[1][0] = 10;
+    m2[2][0] = 15;
 
     m1 = m2;
 
     TDynamicMatrix<int> res(3);
     res[0][0] = 5;
-    res[1][1] = 10;
-    res[2][2] = 15;
+    res[1][0] = 10;
+    res[2][0] = 15;
 
-    EXPECT_EQ(m1, res);// todo
+    EXPECT_EQ(m1, res);
 }
 
 TEST(TDynamicMatrix, compare_equal_matrices_return_true)
@@ -132,9 +129,9 @@ TEST(TDynamicMatrix, compare_equal_matrices_return_true)
     TDynamicMatrix<int> m2(2);
 
     m1[0][0] = 3;
-    m1[1][1] = 5;
+    m1[1][0] = 5;
     m2[0][0] = 3;
-    m2[1][1] = 5;
+    m2[1][0] = 5;
 
     EXPECT_TRUE(m1 == m2);
 }
@@ -161,21 +158,18 @@ TEST(TDynamicMatrix, can_add_matrices_with_equal_size)
 
     m1[0][0] = 1;
     m1[0][1] = 2;
-    m1[1][0] = 3;
-    m1[1][1] = 4;
+    m1[1][0] = 4;
 
     m2[0][0] = 5;
     m2[0][1] = 6;
-    m2[1][0] = 7;
-    m2[1][1] = 8;
+    m2[1][0] = 8;
 
     TDynamicMatrix<int> res(2);
     res[0][0] = 6;
     res[0][1] = 8;
-    res[1][1] = 12;
-    res[1][0] = 10;
+    res[1][0] = 12;
 
-    EXPECT_EQ(m1+m2, res);// todo
+    EXPECT_EQ(m1 + m2, res);
 }
 
 TEST(TDynamicMatrix, cant_add_matrices_with_not_equal_size)
@@ -193,18 +187,15 @@ TEST(TDynamicMatrix, can_subtract_matrices_with_equal_size)
 
     m1[0][0] = 5;
     m1[0][1] = 6;
-    m1[1][0] = 7;
-    m1[1][1] = 8;
+    m1[1][0] = 8;
 
     m2[0][0] = 1;
     m2[0][1] = 2;
-    m2[1][0] = 3;
-    m2[1][1] = 4;
+    m2[1][0] = 4;
 
     TDynamicMatrix<int> res(2);
     res[0][0] = 4;
     res[0][1] = 4;
-    res[1][1] = 4;
     res[1][0] = 4;
 
     EXPECT_EQ(m1 - m2, res);
@@ -224,16 +215,14 @@ TEST(TDynamicMatrix, can_multiply_matrix_by_scalar)
 
     m[0][0] = 1;
     m[0][1] = 2;
-    m[1][0] = 3;
-    m[1][1] = 4;
+    m[1][0] = 4;
 
     TDynamicMatrix<int> res(2);
     res[0][0] = 2;
     res[0][1] = 4;
-    res[1][1] = 8;
-    res[1][0] = 6;
+    res[1][0] = 8;
 
-    EXPECT_EQ(m * 2, res);// todo
+    EXPECT_EQ(m * 2, res);
 }
 
 TEST(TDynamicMatrix, can_multiply_matrix_by_vector)
@@ -243,17 +232,16 @@ TEST(TDynamicMatrix, can_multiply_matrix_by_vector)
 
     m[0][0] = 1;
     m[0][1] = 2;
-    m[1][0] = 3;
-    m[1][1] = 4;
+    m[1][0] = 4;
 
     v[0] = 5;
     v[1] = 6;
 
     TDynamicVector<int> res(2);
     res[0] = 17;
-    res[1] = 39;
+    res[1] = 24;
 
-    EXPECT_EQ(res, m*v);// todo
+    EXPECT_EQ(res, m * v);
 }
 
 TEST(TDynamicMatrix, cant_multiply_matrix_by_vector_with_not_equal_size)
@@ -271,19 +259,16 @@ TEST(TDynamicMatrix, can_multiply_matrices_with_equal_size)
 
     m1[0][0] = 1;
     m1[0][1] = 2;
-    m1[1][0] = 3;
-    m1[1][1] = 4;
+    m1[1][0] = 4;
 
     m2[0][0] = 5;
     m2[0][1] = 6;
-    m2[1][0] = 7;
-    m2[1][1] = 8;
+    m2[1][0] = 8;
 
     TDynamicMatrix<int> res(2);
-    res[0][0] = 19;
+    res[0][0] = 5;
     res[0][1] = 22;
-    res[1][1] = 50;
-    res[1][0] = 43;
+    res[1][0] = 32;
 
     EXPECT_EQ(m1 * m2, res);
 }

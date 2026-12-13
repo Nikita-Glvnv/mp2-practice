@@ -251,7 +251,7 @@ public:
   TDynamicMatrix(size_t s = 1) : TDynamicVector<TDynamicVector<T>>(CheckMatrixSize(s))
   {
     for (size_t i = 0; i < sz; i++)
-      pMem[i] = TDynamicVector<T>(sz);
+      pMem[i] = TDynamicVector<T>(sz - i);
   }
 
   TDynamicMatrix(const TDynamicMatrix& m)
@@ -337,13 +337,20 @@ public:
   // матрично-векторные операции
   TDynamicVector<T> operator*(const TDynamicVector<T>& v) const
   {
-      if (sz != v.size()) throw invalid_argument("Different sizes");
+      if (sz != v.size())
+          throw invalid_argument("Different sizes");
+
       TDynamicVector<T> res(sz);
-      for (size_t i = 0; i < sz; i++){
-          res[i] = pMem[i] * v;
+
+      for (size_t i = 0; i < sz; i++) {
+          res[i] = T{};
+          for (size_t j = i; j < sz; j++) {
+              res[i] += pMem[i][j - i] * v[j];
+          }
       }
+
       return res;
-  }
+  }     
 
   // матрично-матричные операции
   TDynamicMatrix operator+(const TDynamicMatrix& m) const
@@ -366,15 +373,22 @@ public:
   }
   TDynamicMatrix operator*(const TDynamicMatrix& m) const
   {
-      if (sz != m.sz) throw std::invalid_argument("different length matrix in m*m");
+      if (sz != m.sz)
+          throw std::invalid_argument("different length matrix in m*m");
+
       TDynamicMatrix ans(sz);
+
       for (size_t i = 0; i < sz; i++) {
-          for (size_t j = 0; j < sz; j++) {
-              for (size_t k = 0; k < sz; k++) {
-                  ans.pMem[i][j] += pMem[i][k] * m.pMem[k][j];
+          for (size_t j = i; j < sz; j++) {
+              ans.pMem[i][j - i] = T{};
+
+              for (size_t k = i; k <= j; k++) {
+                  ans.pMem[i][j - i] +=
+                      pMem[i][k - i] * m.pMem[k][j - k];
               }
           }
       }
+
       return ans;
   }
 
@@ -382,11 +396,12 @@ public:
   friend istream& operator>>(istream& istr, TDynamicMatrix& v)
   {
       for (size_t i = 0; i < v.sz; i++) {
-          for (size_t j = 0; j < v.sz; j++) {
-              if (!(istr >> v.pMem[i][j]))
+          for (size_t j = i; j < v.sz; j++) {
+              if (!(istr >> v.pMem[i][j - i]))
                   return istr;
           }
       }
+
       return istr;
   }
   friend ostream& operator<<(ostream& ostr, const TDynamicMatrix& v)
@@ -394,7 +409,10 @@ public:
       ostr << "[ ";
       for (size_t i = 0; i < v.sz; i++) {
           for (size_t j = 0; j < v.sz; j++) {
-              ostr << v.pMem[i][j] << " ";
+              if (j < i)
+                  ostr << T{} << " ";
+              else
+                  ostr << v.pMem[i][j - i] << " ";
           }
           ostr << "\n";
       }
