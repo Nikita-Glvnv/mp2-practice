@@ -147,5 +147,5 @@ double PostfixForm::calculate(const vector<pair<char, double>>& operands) const 
 	if (!stack.isEmpty())
 		throw invalid_argument("Incorrect postfix expression");
 
-	return stack.Top();
+	return result;
 }

@@ -52,8 +52,8 @@ public:
 		this->topIdx = stack.topIdx;
 	}
 
-	bool isEmpty() const {return (this->topIdx == -1);}
-	bool isFull() const {return (this -> topIdx == this->maxSize - 1);}
+	bool isEmpty() const { return (this->topIdx == -1); }
+	bool isFull() const { return (this -> topIdx == this->maxSize - 1); }
 
 	T Top() const {
 		if (isEmpty()) throw out_of_range("The stack is empty");
