@@ -1,5 +1,5 @@
+#include<vector>
 #include"postfix_form.h"
-#include<iostream>
 using namespace std;
 int main()
 {
@@ -10,10 +10,9 @@ int main()
     try 
     {
         ArithmeticExpression exp(line);
-        string postfix = exp.GetPostfix();
-        cout << "Postfix form: " << postfix << '\n';
+        cout << "Postfix form: " << exp.GetPostfixStr();
         double res = exp.Compute(exp.MakeVectorPair());
-        cout << "Result:" << res;
+        cout << "Result: " << res;
     }
     catch (const exception& ex)
     {
