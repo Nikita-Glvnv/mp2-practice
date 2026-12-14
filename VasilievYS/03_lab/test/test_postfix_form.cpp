@@ -1,5 +1,5 @@
 #include"postfix_form.h"
-#include<gtest.h>
+#include<gtest/gtest.h>
 
 TEST(ArithmeticExpression, can_create_expression_with_single_operand)
 {
