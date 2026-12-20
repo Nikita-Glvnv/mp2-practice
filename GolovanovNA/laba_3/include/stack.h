@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <utility>
+#include <iostream>
 
 constexpr size_t MAX_STACK_LENGTH = 1000000000;
 
@@ -98,5 +99,27 @@ public:
 		if (isFull()) resize();
 		box[top_index] = val;
 		top_index++;
+	}
+
+	bool operator==(const Stack<T>& a, const Stack<T>& b) {
+		if (a.top_index != b.top_index) return false;
+		for (size_t i = 0; i < a.top_index; i++) {
+			if (!(a.box[i] == b.box[i])) return false;
+		}
+		return true;
+	}
+
+	bool operator!=(const Stack<T>& a, const Stack<T>& b) {
+		return !(a == b);
+	}
+
+	std::ostream& operator<<(std::ostream& os, const Stack<T>& st) {
+		os << "[";
+		for (size_t i = 0; i < st.top_index; i++) {
+			if (i > 0) os << ", ";
+			os << st.box[i];
+		}
+		os << "]";
+		return os;
 	}
 };
