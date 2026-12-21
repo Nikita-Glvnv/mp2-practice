@@ -13,19 +13,6 @@ class Stack {
 private:
 	size_t cap, top_index;
 	T* box;
-
-	void resize() {
-		cap *= 2;
-		cap++;
-		if (cap >= MAX_STACK_LENGTH) cap = MAX_STACK_LENGTH;
-
-		T* tmp = new T[cap];
-		for (size_t i = 0; i < top_index; i++) {
-			tmp[i] = box[i];
-		}
-		delete[]box;
-		box = tmp;
-	}
 public:
 	Stack(size_t size = 10) : cap(size), top_index(0) {
 		if (cap < 1 || cap > MAX_STACK_LENGTH) throw std::length_error("bad stack size");
@@ -96,13 +83,13 @@ public:
 	}
 
 	void add(T val) {
-		if (isFull()) resize();
+		if (isFull()) throw std::length_error("stack overflow");
 		box[top_index] = val;
 		top_index++;
 	}
 
 	bool operator==(const Stack<T>& a, const Stack<T>& b) {
-		if (a.top_index != b.top_index) return false;
+		if (a.top_index != b.top_index || a.size != b.size)) return false;
 		for (size_t i = 0; i < a.top_index; i++) {
 			if (!(a.box[i] == b.box[i])) return false;
 		}

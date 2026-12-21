@@ -1,6 +1,6 @@
 #include "stack.h"
 
-#include <gtest.h>
+#include <gtest/gtest.h>
 #include <utility>
 
 TEST(Stack, can_create_stack_with_positive_length)
@@ -93,9 +93,18 @@ TEST(Stack, cant_take_from_empty_stack)
     ASSERT_ANY_THROW(m.take());
 }
 
-TEST(Stack, can_add_to_full_stack)
+TEST(Stack, cant_add_to_full_stack)
 {
     Stack<int> m(1);
     m.add(3);
-    ASSERT_NO_THROW(m.add(5));
+    ASSERT_ANY_THROW(m.add(5));
+}
+
+TEST(Stack, can_compare_stack)
+{
+    Stack<int> m(1);
+    m.add(3);
+    Stack<int> n(1);
+    n.add(3);
+    EXPECT_TRUE(m == n);
 }

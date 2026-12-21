@@ -1,12 +1,21 @@
-#pragma once
 
-#include <string>
+enum Symbol_type {
+	operation,
+	variable
+};
 
-// Перевод арифметического выражения из инфиксной формы в постфиксную (обратную польскую нотацию).
-// Поддерживаются скобки, переменные из одного символа, числа и операции + - * /.
-// При некорректном выражении выбрасывает std::invalid_argument.
-std::string infixToPostfix(const std::string& expr);
+class Symbol {
+protected:
+	Symbol_type type;
+	int ID;
+	static int count;
+	char viev;
+public:
+	Symbol(char c, Symbol_type tip);
+	Symbol(Symbol& sm);
+	Symbol(Symbol*& sm);
+	~Symbol();
+	char getviev();
+};
 
-// Запрашивает у пользователя значения переменных с консоли и вычисляет выражение в постфиксной форме.
-// При некорректном вводе или выражении выбрасывает исключение (std::invalid_argument / std::logic_error).
-double evaluateFromConsole(const std::string& expr);
+class operation : public Symbol
