@@ -82,25 +82,30 @@ public:
 		return box[top_index];
 	}
 
+	T top() {
+		if (isEmpty()) throw std::logic_error("take from empty stack");
+		return box[top_index];
+	}
+
 	void add(T val) {
 		if (isFull()) throw std::length_error("stack overflow");
 		box[top_index] = val;
 		top_index++;
 	}
 
-	bool operator==(const Stack<T>& a, const Stack<T>& b) {
-		if (a.top_index != b.top_index || a.size != b.size)) return false;
-		for (size_t i = 0; i < a.top_index; i++) {
-			if (!(a.box[i] == b.box[i])) return false;
+	bool operator==(const Stack<T>& a) {
+		if (top_index != a.top_index || size != a.size)) return false;
+		for (size_t i = 0; i < top_index; i++) {
+			if (!(box[i] == a.box[i])) return false;
 		}
 		return true;
 	}
 
-	bool operator!=(const Stack<T>& a, const Stack<T>& b) {
-		return !(a == b);
+	bool operator!=(const Stack<T>& a) {
+		return !(this == a);
 	}
 
-	std::ostream& operator<<(std::ostream& os, const Stack<T>& st) {
+	friend std::ostream& operator<<(std::ostream& os, const Stack<T>& st) {
 		os << "[";
 		for (size_t i = 0; i < st.top_index; i++) {
 			if (i > 0) os << ", ";
