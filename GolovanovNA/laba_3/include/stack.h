@@ -84,7 +84,7 @@ public:
 
 	T top() {
 		if (isEmpty()) throw std::logic_error("take from empty stack");
-		return box[top_index];
+		return box[top_index - 1];
 	}
 
 	void add(T val) {
@@ -94,7 +94,7 @@ public:
 	}
 
 	bool operator==(const Stack<T>& a) {
-		if (top_index != a.top_index || size != a.size)) return false;
+		if (top_index != a.top_index || cap != a.cap) return false;
 		for (size_t i = 0; i < top_index; i++) {
 			if (!(box[i] == a.box[i])) return false;
 		}

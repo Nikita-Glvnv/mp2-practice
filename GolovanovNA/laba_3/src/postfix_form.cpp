@@ -1,7 +1,12 @@
 #include "postfix_form.h"
 #include <array>
 #include <utility>
+#include <cmath>
+#include <cctype>
 #include "stack.h"
+
+unsigned short MAX_KNOWN_SYMBOLS = 30000;
+int MAX_EXPRESSION_LENGTH = 1000000000;
 
 using OperationEntry = std::pair<char, unsigned short>;
 
@@ -36,7 +41,7 @@ Symbol::Symbol(Bracket_type B_type, unsigned short id)
 	}
 
 bool Symbol::operator==(const Symbol& sym) const{
-		if (ID != sym.ID || type != sym.type) return false;
+		if (type != sym.type) return false;
 		switch (type) {
 		case number:    return number_value == sym.number_value;
 		case variable:  return var_kind == sym.var_kind;
@@ -51,11 +56,12 @@ bool Symbol::operator!=(const Symbol& sym) const { return !(*this == sym); }
 
 std::ostream& operator<<(std::ostream& os, const Symbol& sym) {
 	switch (sym.type) {
-	case number:      os << sym.number_value;
-	case variable:    os << sym.var_kind;
-	case operation:   os << sym.oper.op_kind;
-	case bracket: if (sym.bracket_kind == lbracket) { os << "("; }
-				else { os << ")"; }
+	case number:    os << sym.number_value; break;
+	case variable:  os << sym.var_kind;     break;
+	case operation: os << sym.oper.op_kind; break;
+	case bracket:
+		os << (sym.bracket_kind == lbracket ? "(" : ")");
+		break;
 	}
 	return os;
 }
@@ -65,7 +71,7 @@ Expression::Expression() {
 	for (const auto& [op, prio] : KNOWN_OPERATIONS) {
 		knownsymbols.emplace_back(op, prio, id++);
 	}
-	operation_count = id + 1;
+	operation_count = id;
 }
 
 Symbol* Expression::find_operation(char c) {
@@ -74,7 +80,7 @@ Symbol* Expression::find_operation(char c) {
 			return &knownsymbols[i];
 		}
 	}
-	throw std::invalid_argument("wrong operation");
+	return nullptr;
 }
 
 void Expression::add(Symbol* sym) {
@@ -82,9 +88,17 @@ void Expression::add(Symbol* sym) {
 	if (symbol_list.size() >= MAX_EXPRESSION_LENGTH) throw std::invalid_argument("Expression is to long");
 	unsigned short sym_id = sym->get_ID();
 	if (sym_id >= knownsymbols.size() || &knownsymbols[sym_id] != sym) {
-		knownsymbols.push_back(*sym);
-		Symbol* copy = &knownsymbols.back();
-		copy->set_ID(knownsymbols.size() - 1);
+		int i;
+		for (i = 0; i < knownsymbols.size(); i++) {
+			if (*sym == knownsymbols[i]) {
+				break;
+			}
+		}
+		if (i == knownsymbols.size()) {
+			knownsymbols.push_back(*sym);
+		}
+		Symbol* copy = &knownsymbols[i];
+		copy->set_ID(i);
 		symbol_list.push_back(copy);
 	}
 	else {
@@ -100,62 +114,89 @@ std::ostream& operator<<(std::ostream& os, const Expression& exp) {
 	for (int i = 0; i < exp.size(); i++) {
 		os << *(exp.take(i));
 	}
+	return os;
 }
 
 void parser(Expression& exp, std::string str) {
-    size_t i = 0;
-    const size_t n = str.size();
-    bool expect_operand = true;
+	exp.clear();
 
-    while (i < n) {
-        char c = str[i];
-        if (std::isspace(static_cast<unsigned char>(c))) {
-            ++i;
-            continue;
-        }
-        if (std::isdigit(static_cast<unsigned char>(c))) {
-            int value = 0;
-            while (i < n && std::isdigit(static_cast<unsigned char>(str[i]))) {
-                value = value * 10 + (str[i] - '0');
-                ++i;
-            }
-            Symbol tmp(value, 0);
-            exp.add(&tmp);
-            expect_operand = false;
-            continue;
-        }
-        if (std::isalpha(static_cast<unsigned char>(c))) {
-            Symbol tmp(c, 0);
-            exp.add(&tmp);
-            ++i;
-            expect_operand = false;
-            continue;
-        }
-        if (c == '(') {
-            Symbol tmp(Bracket_type::lbracket, 0);
-            exp.add(&tmp);
-            ++i;
-            expect_operand = true;
-            continue;
-        }
-        if (c == ')') {
-            Symbol tmp(Bracket_type::rbracket, 0);
-            exp.add(&tmp);
-            ++i;
-            expect_operand = false;
-            continue;
-        }
-        if (Symbol* op = exp.find_operation(c)) {
-            exp.add(op);
-            ++i;
-            expect_operand = true;
-            continue;
-        }
-        throw std::invalid_argument(std::string("unknown token: ") + c);
-    }
+	size_t i = 0;
+	const size_t n = str.size();
+	bool expect_operand = true;
+	int depth = 0;
 
-    if (expect_operand)
-        throw std::invalid_argument("expression ends unexpectedly");
+	try {
+		while (i < n) {
+			char c = str[i];
+
+			if (std::isspace(static_cast<unsigned char>(c))) { ++i; continue; }
+
+			if (std::isdigit(static_cast<unsigned char>(c))) {
+				if (!expect_operand)
+					throw std::invalid_argument("отсутствует оператор");
+				int value = 0;
+				while (i < n && std::isdigit(static_cast<unsigned char>(str[i]))) {
+					value = value * 10 + (str[i] - '0');
+					++i;
+				}
+				Symbol tmp(value, 0);
+				exp.add(&tmp);
+				expect_operand = false;
+				continue;
+			}
+			if (std::isalpha(static_cast<unsigned char>(c))) {
+				if (!expect_operand)
+					throw std::invalid_argument("отсутствует оператор");
+				Symbol tmp(c, 0);
+				exp.add(&tmp);
+				++i;
+				expect_operand = false;
+				continue;
+			}
+			if (c == '(') {
+				if (!expect_operand)
+					throw std::invalid_argument("отсутствует оператор перед '('");
+				Symbol tmp(Bracket_type::lbracket, 0);
+				exp.add(&tmp);
+				++i;
+				++depth;
+				expect_operand = true;
+				continue;
+			}
+			if (c == ')') {
+				if (depth == 0)
+					throw std::invalid_argument("несбалансированные скобки");
+				if (expect_operand)
+					throw std::invalid_argument("пустые скобки или отсутствует операнд");
+				Symbol tmp(Bracket_type::rbracket, 0);
+				exp.add(&tmp);
+				++i;
+				--depth;
+				expect_operand = false;
+				continue;
+			}
+			if (Symbol* op = exp.find_operation(c)) {
+				if (expect_operand)
+					throw std::invalid_argument("отсутствует операнд перед оператором");
+				exp.add(op);
+				++i;
+				expect_operand = true;
+				continue;
+			}
+			throw std::invalid_argument("неизвестный символ");
+		}
+
+		if (exp.size() == 0)
+			throw std::invalid_argument("пустое выражение");
+		if (depth != 0)
+			throw std::invalid_argument("несбалансированные скобки");
+		if (expect_operand)
+			throw std::invalid_argument("выражение заканчивается оператором или '('");
+	}
+	catch (...) {
+		exp.clear();
+		throw;
+	}
 }
 
 void convert_to_postfix(Expression& exp) {
@@ -171,14 +212,14 @@ void convert_to_postfix(Expression& exp) {
 				ops.add(cur);
 			}
 			else {
-				while (ops.top()->get_type() != bracket) {
+				while (!ops.isEmpty() && ops.top()->get_type() != bracket) {
 					out.add(ops.take());
 				}
 				ops.take();
 			}
 		}
 		else {
-			while (ops.top()->get_priority() >= cur->get_priority()) {
+			while (!ops.isEmpty() && ops.top()->get_type() == operation && ops.top()->get_priority() >= cur->get_priority()) {
 				out.add(ops.take());
 			}
 			ops.add(cur);
@@ -196,30 +237,6 @@ void convert_to_postfix(Expression& exp) {
 	}
 }
 
-int calculate(Expression& exp) {
-	int e_size = exp.size();
-	Stack<int> calc(e_size);
-	for (int i = 0; i < exp.size(); ++i) {
-		Symbol* sym = exp.take(i);
-		if (sym->get_type() == number) {
-			calc.add(sym->get_number());
-		}
-		else if (sym->get_type() == variable) {
-			int value;
-			std::cout << "введите значение переменной " << sym->get_variable() << ":\n";
-			std::cin >> value;
-			std::cout << "\n";
-			sym->convert(value);
-		}
-		else {
-			int b = calc.take();
-			int a = calc.take();
-			calc.add(do_operation(sym, a, b));
-		}
-	}
-	return calc.take();
-}
-
 int do_operation(Symbol* sym, int a, int b) {
 	switch (sym->get_op_kind()) {
 	case '+': return a + b;
@@ -235,3 +252,29 @@ int do_operation(Symbol* sym, int a, int b) {
 	}
 }
 
+
+
+int calculate(Expression& exp) {
+	int e_size = exp.size();
+	Stack<int> calc(e_size);
+	for (int i = 0; i < exp.size(); ++i) {
+		Symbol* sym = exp.take(i);
+		if (sym->get_type() == number) {
+			calc.add(sym->get_number());
+		}
+		else if (sym->get_type() == variable) {
+			int value;
+			std::cout << "введите значение переменной " << sym->get_variable() << ":\n";
+			std::cin >> value;
+			std::cout << "\n";
+			sym->convert(value);
+			calc.add(sym->get_number());
+		}
+		else {
+			int b = calc.take();
+			int a = calc.take();
+			calc.add(do_operation(sym, a, b));
+		}
+	}
+	return calc.take();
+}

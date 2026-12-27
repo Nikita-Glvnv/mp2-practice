@@ -4,8 +4,8 @@
 #include <deque>
 #include <string>
 
-unsigned short MAX_KNOWN_SYMBOLS = 30000;
-int MAX_EXPRESSION_LENGTH = 1000000000;
+extern unsigned short MAX_KNOWN_SYMBOLS;
+extern int MAX_EXPRESSION_LENGTH;
 
 enum Symbol_type {
 	operation,
