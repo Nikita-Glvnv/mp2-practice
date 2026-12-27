@@ -129,7 +129,9 @@ void parser(Expression& exp, std::string str) {
 		while (i < n) {
 			char c = str[i];
 
-			if (std::isspace(static_cast<unsigned char>(c))) { ++i; continue; }
+			if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f') {
+				++i; continue;
+			}
 
 			if (std::isdigit(static_cast<unsigned char>(c))) {
 				if (!expect_operand)

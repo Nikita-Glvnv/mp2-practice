@@ -9,7 +9,7 @@ int main()
     string str;
     cout << "Пример работы постфиксной формы \n";
     cout << "введите выражение: \n";
-    cin >> str;
+    getline(cin, str);
     try {
         Expression exp;
         parser(exp, str);
