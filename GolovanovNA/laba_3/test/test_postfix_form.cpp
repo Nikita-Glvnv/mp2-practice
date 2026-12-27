@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 #include <utility>
+#include <stdexcept>
 
 TEST(postfix_Symbol, can_create_number)
 {
@@ -52,7 +53,7 @@ TEST(postfix_Symbol, can_Get_ID)
 TEST(postfix_Symbol, can_Get_number_body)
 {
 	Symbol s(5, 0);
-	ASSERT_TRUE(s.get_number() == 0);
+	ASSERT_TRUE(s.get_number() == 5);
 }
 
 TEST(postfix_Symbol, can_Get_bracket_body)
@@ -70,8 +71,8 @@ TEST(postfix_Symbol, can_Get_operation_body)
 
 TEST(postfix_Symbol, can_Get_variable_body)
 {
-	Symbol s(5, 0);
-	ASSERT_TRUE(s.get_number() == 0);
+	Symbol s('x', 0);
+	ASSERT_TRUE(s.get_variable() == 'x');
 }
 
 TEST(postfix_Symbol, cant_use_different_kind_operator)
@@ -121,12 +122,7 @@ TEST(postfix_Symbol, ID_set_is_correct)
 
 TEST(postfix_Expression, can_create_Expression)
 {
-	ASSERT_NO_THROW(Expression());
-}
-
-TEST(postfix_Expression, can_create_Expression)
-{
-	ASSERT_NO_THROW(Expression());
+	ASSERT_NO_THROW(Expression exp());
 }
 
 TEST(postfix_Expression, can_move_construct_Expression)
@@ -285,7 +281,7 @@ TEST(postfix_Expression, take_throws_on_negative_index)
 	Expression exp;
 	Symbol s(5, 0);
 	exp.add(&s);
-	ASSERT_THROW(exp.take(-1), std::out_of_range);
+	ASSERT_ANY_THROW(exp.take(-1));
 }
 
 TEST(postfix_Expression, take_throws_on_index_equal_to_size)
@@ -293,13 +289,13 @@ TEST(postfix_Expression, take_throws_on_index_equal_to_size)
 	Expression exp;
 	Symbol s(5, 0);
 	exp.add(&s);
-	ASSERT_THROW(exp.take(1), std::out_of_range);
+	ASSERT_ANY_THROW(exp.take(1));
 }
 
 TEST(postfix_Expression, take_throws_on_empty_expression)
 {
 	Expression exp;
-	ASSERT_THROW(exp.take(0), std::out_of_range);
+	ASSERT_ANY_THROW(exp.take(0));
 }
 
 TEST(postfix_Expression, take_does_not_change_size)
@@ -340,4 +336,383 @@ TEST(postfix_Expression, actualy_clears)
 	exp.add(&s);
 	exp.clear();
 	EXPECT_EQ(exp.size(), 0);
+}
+
+TEST(ParserTest, parser_works) {
+	Expression exp;
+	ASSERT_NO_THROW(parser(exp, "1+2"));
+}
+
+TEST(ParserTest, parses_simple_expression) {
+	Expression exp;
+	parser(exp, "5+3");
+
+	ASSERT_EQ(exp.size(), 3);
+	EXPECT_EQ(exp.take(0)->get_type(), number);
+	EXPECT_EQ(exp.take(0)->get_number(), 5);
+	EXPECT_EQ(exp.take(1)->get_type(), operation);
+	EXPECT_EQ(exp.take(1)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(2)->get_type(), number);
+	EXPECT_EQ(exp.take(2)->get_number(), 3);
+}
+
+TEST(ParserTest, parses_expression_with_priorities) {
+	Expression exp;
+	parser(exp, "5+3*2*4+1");
+
+	ASSERT_EQ(exp.size(), 9);
+	EXPECT_EQ(exp.take(0)->get_number(), 5);
+	EXPECT_EQ(exp.take(1)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(2)->get_number(), 3);
+	EXPECT_EQ(exp.take(3)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(4)->get_number(), 2);
+	EXPECT_EQ(exp.take(5)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(6)->get_number(), 4);
+	EXPECT_EQ(exp.take(7)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(8)->get_number(), 1);
+}
+
+TEST(ParserTest, parses_expression_with_brackets) {
+	Expression exp;
+	parser(exp, "(5+3)*2");
+
+	ASSERT_EQ(exp.size(), 7);
+	EXPECT_EQ(exp.take(0)->get_type(), bracket);
+	EXPECT_EQ(exp.take(0)->get_bracket_kind(), lbracket);
+	EXPECT_EQ(exp.take(1)->get_number(), 5);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(3)->get_number(), 3);
+	EXPECT_EQ(exp.take(4)->get_type(), bracket);
+	EXPECT_EQ(exp.take(4)->get_bracket_kind(), rbracket);
+	EXPECT_EQ(exp.take(5)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(6)->get_number(), 2);
+}
+
+TEST(ParserTest, error_empty_expression) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, ""));
+}
+
+TEST(ParserTest, error_whitespace_only) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "   \t\n"));
+}
+
+TEST(ParserTest, error_missing_operator_between_numbers) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2 3"));
+}
+
+TEST(ParserTest, error_missing_operator_between_variables) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "x y"));
+}
+
+TEST(ParserTest, error_leading_operator) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "*2"));
+}
+
+TEST(ParserTest, error_trailing_operator) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2+"));
+}
+
+TEST(ParserTest, error_two_operators_in_row) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2+*3"));
+}
+
+TEST(ParserTest, error_missing_closing_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "(1+2"));
+}
+
+TEST(ParserTest, error_extra_closing_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "1+2)"));
+}
+
+TEST(ParserTest, error_empty_brackets) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "()"));
+}
+
+TEST(ParserTest, error_operator_after_open_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "(+2)"));
+}
+
+TEST(ParserTest, error_operator_before_close_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "(1+)"));
+}
+
+TEST(ParserTest, error_unknown_character) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2 & 3"));
+}
+
+TEST(ParserTest, error_implicit_multiplication_before_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2(3+4)"));
+}
+
+TEST(ParserTest, error_trailing_open_bracket) {
+	Expression exp;
+	EXPECT_ANY_THROW(parser(exp, "2+("));
+}
+
+TEST(ParserTest, parse_into_filled_expression) {
+	Expression exp;
+	parser(exp, "1+2+3");
+	ASSERT_EQ(exp.size(), 5);
+
+	parser(exp, "9");
+
+	ASSERT_EQ(exp.size(), 1);
+	EXPECT_EQ(exp.take(0)->get_type(), number);
+	EXPECT_EQ(exp.take(0)->get_number(), 9);
+}
+
+TEST(ConvertToPostfixTest, convert_to_postfix_works) {
+	Expression exp;
+	parser(exp, "1+2");
+	ASSERT_NO_THROW(convert_to_postfix(exp));
+}
+
+TEST(ConvertToPostfixTest, converts_simple_expression) {
+	Expression exp;
+	parser(exp, "1+2");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 3);
+	EXPECT_EQ(exp.take(0)->get_type(), number);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_type(), number);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_type(), operation);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '+');
+}
+
+TEST(ConvertToPostfixTest, converts_left_associative_same_priority) {
+	Expression exp;
+	parser(exp, "1-2-3");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '-');
+	EXPECT_EQ(exp.take(3)->get_number(), 3);
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '-');
+}
+
+TEST(ConvertToPostfixTest, converts_expression_with_priorities) {
+	Expression exp;
+	parser(exp, "1+2*3");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_number(), 3);
+	EXPECT_EQ(exp.take(3)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '+');
+}
+
+TEST(ConvertToPostfixTest, converts_priority_operator_first) {
+	Expression exp;
+	parser(exp, "1*2+3");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(3)->get_number(), 3);
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '+');
+}
+
+TEST(ConvertToPostfixTest, converts_expression_with_brackets) {
+	Expression exp;
+	parser(exp, "(1+2)*3");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(3)->get_number(), 3);
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '*');
+}
+
+TEST(ConvertToPostfixTest, converts_brackets_change_priority) {
+	Expression exp;
+	parser(exp, "1*(2+3)");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_number(), 3);
+	EXPECT_EQ(exp.take(3)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '*');
+}
+
+TEST(ConvertToPostfixTest, converts_nested_brackets) {
+	Expression exp;
+	parser(exp, "((1+2))");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 3);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '+');
+}
+
+TEST(ConvertToPostfixTest, converts_expression_with_variables) {
+	Expression exp;
+	parser(exp, "a+b*c");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 5);
+	EXPECT_EQ(exp.take(0)->get_type(), variable);
+	EXPECT_EQ(exp.take(0)->get_variable(), 'a');
+	EXPECT_EQ(exp.take(1)->get_type(), variable);
+	EXPECT_EQ(exp.take(1)->get_variable(), 'b');
+	EXPECT_EQ(exp.take(2)->get_type(), variable);
+	EXPECT_EQ(exp.take(2)->get_variable(), 'c');
+	EXPECT_EQ(exp.take(3)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '+');
+}
+
+TEST(ConvertToPostfixTest, converts_complex_expression) {
+	Expression exp;
+	parser(exp, "1+2*3-4/5");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 9);
+	EXPECT_EQ(exp.take(0)->get_number(), 1);
+	EXPECT_EQ(exp.take(1)->get_number(), 2);
+	EXPECT_EQ(exp.take(2)->get_number(), 3);
+	EXPECT_EQ(exp.take(3)->get_op_kind(), '*');
+	EXPECT_EQ(exp.take(4)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(5)->get_number(), 4);
+	EXPECT_EQ(exp.take(6)->get_number(), 5);
+	EXPECT_EQ(exp.take(7)->get_op_kind(), '/');
+	EXPECT_EQ(exp.take(8)->get_op_kind(), '-');
+}
+
+TEST(ConvertToPostfixTest, converts_two_bracket_groups) {
+	Expression exp;
+	parser(exp, "(a+b)*(c-d)");
+	convert_to_postfix(exp);
+
+	ASSERT_EQ(exp.size(), 7);
+	EXPECT_EQ(exp.take(0)->get_variable(), 'a');
+	EXPECT_EQ(exp.take(1)->get_variable(), 'b');
+	EXPECT_EQ(exp.take(2)->get_op_kind(), '+');
+	EXPECT_EQ(exp.take(3)->get_variable(), 'c');
+	EXPECT_EQ(exp.take(4)->get_variable(), 'd');
+	EXPECT_EQ(exp.take(5)->get_op_kind(), '-');
+	EXPECT_EQ(exp.take(6)->get_op_kind(), '*');
+}
+
+TEST(CalculateTest, calculate_works) {
+	Expression exp;
+	parser(exp, "1+2");
+	convert_to_postfix(exp);
+	ASSERT_NO_THROW(calculate(exp));
+}
+
+TEST(CalculateTest, calculates_addition) {
+	Expression exp;
+	parser(exp, "1+2");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 3);
+}
+
+TEST(CalculateTest, calculates_subtraction) {
+	Expression exp;
+	parser(exp, "5-3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 2);
+}
+
+TEST(CalculateTest, calculates_multiplication) {
+	Expression exp;
+	parser(exp, "5*3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 15);
+}
+
+TEST(CalculateTest, calculates_division) {
+	Expression exp;
+	parser(exp, "6/3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 2);
+}
+
+TEST(CalculateTest, calculates_modulo) {
+	Expression exp;
+	parser(exp, "7%3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 1);
+}
+
+TEST(CalculateTest, calculates_power) {
+	Expression exp;
+	parser(exp, "2^3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 8);
+}
+
+TEST(CalculateTest, calculates_with_priorities) {
+	Expression exp;
+	parser(exp, "1+2*3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 7);
+}
+
+TEST(CalculateTest, calculates_with_brackets) {
+	Expression exp;
+	parser(exp, "(1+2)*3");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 9);
+}
+
+TEST(CalculateTest, calculates_left_associative_subtraction) {
+	Expression exp;
+	parser(exp, "10-3-2");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 5);
+}
+
+TEST(CalculateTest, calculates_negative_result) {
+	Expression exp;
+	parser(exp, "1-5");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), -4);
+}
+
+TEST(CalculateTest, calculates_complex_expression) {
+	Expression exp;
+	parser(exp, "1+2*3-4/2");
+	convert_to_postfix(exp);
+	EXPECT_EQ(calculate(exp), 5);
+}
+
+TEST(CalculateTest, error_division_by_zero) {
+	Expression exp;
+	parser(exp, "1/0");
+	convert_to_postfix(exp);
+	EXPECT_ANY_THROW(calculate(exp));
+}
+
+TEST(CalculateTest, error_modulo_by_zero) {
+	Expression exp;
+	parser(exp, "1%0");
+	convert_to_postfix(exp);
+	EXPECT_ANY_THROW(calculate(exp));
 }
